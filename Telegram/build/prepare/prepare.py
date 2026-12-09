@@ -1630,8 +1630,10 @@ win:
 """ + windows_qt_patch + """    cd ..
 
     SET CONFIGURATIONS=-debug
+    SET LCMS2_CONFIGURATION=Debug
 release:
     SET CONFIGURATIONS=-debug-and-release
+    SET LCMS2_CONFIGURATION=Release
 win:
     """ + removeDir('"%LIBS_DIR%\\Qt' + qt + '"') + """
     SET MOZJPEG_DIR=%LIBS_DIR%\\mozjpeg
@@ -1677,7 +1679,7 @@ win:
         -D WebP_mux_LIBRARY="%WEBP_DIR%\\out\\release-static\\$X8664\\lib\\webpmux.lib" ^
         -D LCMS2_FOUND=1 ^
         -D LCMS2_INCLUDE_DIR="%LCMS2_DIR%\\include" ^
-        -D LCMS2_LIBRARIES="%LCMS2_DIR%\\out\\Release\\src\\liblcms2.a"
+        -D LCMS2_LIBRARIES="%LCMS2_DIR%\\out\\%LCMS2_CONFIGURATION%\\src\\liblcms2.a"
 
     cmake --build . --config Debug
     cmake --install . --config Debug

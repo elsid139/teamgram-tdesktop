@@ -37,10 +37,11 @@ PRIVATE
     desktop-app::external_qt_static_plugins
 )
 
-set_target_properties(test_text PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+set_target_properties(test_text PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}
+    AUTORCC ON
+)
 
 add_dependencies(Telegram test_text)
-
-target_prepare_qrc(test_text)
 
 target_link_libraries(test_text PRIVATE Qt6::QOffscreenIntegrationPlugin)

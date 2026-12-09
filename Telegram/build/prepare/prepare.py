@@ -474,7 +474,7 @@ win:
         mingw-w64-x86_64-pkgconf
     # NASM 3.02 can crash compiling the pinned libvpx assembly.
     curl --fail --silent --show-error --location --retry 2 --output mingw-w64-x86_64-nasm-2.16.03-1-any.pkg.tar.zst https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-nasm-2.16.03-1-any.pkg.tar.zst
-    echo 38e54ccf9e26aaaffecfee3b3376b22c08fb013fbd8faf5062b985a4fb215c81 *mingw-w64-x86_64-nasm-2.16.03-1-any.pkg.tar.zst | sha256sum -c - || exit /b 1
+    powershell -NoProfile -Command "if ((Get-FileHash -LiteralPath 'mingw-w64-x86_64-nasm-2.16.03-1-any.pkg.tar.zst' -Algorithm SHA256).Hash -ne '38e54ccf9e26aaaffecfee3b3376b22c08fb013fbd8faf5062b985a4fb215c81') { exit 1 }"
     pacman -U --noconfirm mingw-w64-x86_64-nasm-2.16.03-1-any.pkg.tar.zst
     del mingw-w64-x86_64-nasm-2.16.03-1-any.pkg.tar.zst
 """, 'ThirdParty')

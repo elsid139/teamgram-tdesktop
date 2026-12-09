@@ -5,7 +5,7 @@
 # https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 add_executable(test_text WIN32)
-init_target(test_text "(tests)")
+init_non_host_target(test_text "(tests)")
 
 target_include_directories(test_text PRIVATE ${src_loc})
 
@@ -42,3 +42,5 @@ set_target_properties(test_text PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINA
 add_dependencies(Telegram test_text)
 
 target_prepare_qrc(test_text)
+
+target_link_libraries(test_text PRIVATE Qt6::QOffscreenIntegrationPlugin)

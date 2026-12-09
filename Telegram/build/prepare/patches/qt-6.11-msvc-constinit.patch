@@ -1,0 +1,11 @@
+diff --git a/src/corelib/global/qcompilerdetection.h b/src/corelib/global/qcompilerdetection.h
+--- a/src/corelib/global/qcompilerdetection.h
++++ b/src/corelib/global/qcompilerdetection.h
+@@ -1410,5 +1410,6 @@
+ #ifdef __cpp_constinit
+-# if defined(Q_CC_MSVC) && _MSC_VER < 1940 && !defined(Q_CC_CLANG)
++# if defined(Q_CC_MSVC) && _MSC_VER < 1943 && !defined(Q_CC_CLANG)
++   // MSVC 19.42 also rejects Qt's thread-local initializers in C++20 mode.
+    // https://developercommunity.visualstudio.com/t/C:-constinit-for-an-optional-fails-if-/1406069
+ #  define Q_CONSTINIT
+ # else

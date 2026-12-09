@@ -57,6 +57,23 @@ include(cmake/target_prepare_qrc.cmake)
 include(cmake/options.cmake)
 include(cmake/external/qt/package.cmake)
 
+if (WIN32 AND NOT DESKTOP_APP_USE_PACKAGED)
+    if (TARGET LCMS2::LCMS2)
+        set(lcms2_config "$<IF:$<CONFIG:Debug>,Debug,Release>")
+        set_property(TARGET LCMS2::LCMS2 PROPERTY INTERFACE_LINK_LIBRARIES
+            "${libs_loc}/liblcms2/out/${lcms2_config}/src/liblcms2.a")
+    endif()
+    if (build_win64 AND TARGET WrapWebP::WrapWebP)
+        set(webp_config "$<IF:$<CONFIG:Debug>,debug,release>")
+        set(webp_postfix "$<$<CONFIG:Debug>:_debug>")
+        set(webp_dir "${libs_loc}/libwebp/out/${webp_config}-static/x64/lib")
+        set_property(TARGET WrapWebP::WrapWebP PROPERTY INTERFACE_LINK_LIBRARIES
+            "${webp_dir}/libwebp${webp_postfix}.lib"
+            "${webp_dir}/libwebpdemux${webp_postfix}.lib"
+            "${webp_dir}/libwebpmux${webp_postfix}.lib")
+    endif()
+endif()
+
 set(desktop_app_skip_libs
     glibmm
     variant

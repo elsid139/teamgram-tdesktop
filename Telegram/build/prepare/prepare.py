@@ -468,11 +468,15 @@ win:
     bash -c "pacman-key --init; pacman-key --populate; pacman -Syu --noconfirm"
     pacman -Syu --noconfirm ^
         make ^
-        mingw-w64-x86_64-diffutils ^
+        diffutils ^
         mingw-w64-x86_64-gperf ^
-        mingw-w64-x86_64-nasm ^
         mingw-w64-x86_64-perl ^
         mingw-w64-x86_64-pkgconf
+    # NASM 3.02 can crash compiling the pinned libvpx assembly.
+    curl --fail --silent --show-error --location --retry 2 --output mingw-w64-x86_64-nasm-2.16.03-1-any.pkg.tar.zst https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-nasm-2.16.03-1-any.pkg.tar.zst
+    powershell -NoProfile -Command "if ((Get-FileHash -LiteralPath 'mingw-w64-x86_64-nasm-2.16.03-1-any.pkg.tar.zst' -Algorithm SHA256).Hash -ne '38e54ccf9e26aaaffecfee3b3376b22c08fb013fbd8faf5062b985a4fb215c81') { exit 1 }"
+    pacman -U --noconfirm mingw-w64-x86_64-nasm-2.16.03-1-any.pkg.tar.zst
+    del mingw-w64-x86_64-nasm-2.16.03-1-any.pkg.tar.zst
 """, 'ThirdParty')
 
 stage('python', """
@@ -1583,6 +1587,10 @@ mac:
 """)
 else: # qt > '6'
     branch = 'v$QT' + ('-lts-lgpl' if qt.startswith('6.2.') else '-rc1')
+    windows_qt_patch = ''
+    if win and qt == '6.11.0':
+        patch_path = pathlib.Path(scriptPath) / 'patches/qt-6.11-msvc-constinit.patch'
+        windows_qt_patch = f'depends:{patch_path}\n    git apply -v "{patch_path}"\n'
     stage('qt_' + qt, """
     git clone -b """ + branch + """ https://github.com/qt/qt5.git qt_$QT
     cd qt_$QT
@@ -1619,11 +1627,13 @@ mac:
     cmake --install .
 win:
     for /r %%i in (..\\..\\patches\\qtbase_%QT%\\*) do git apply %%i -v
-    cd ..
+""" + windows_qt_patch + """    cd ..
 
     SET CONFIGURATIONS=-debug
+    SET LCMS2_CONFIGURATION=Debug
 release:
     SET CONFIGURATIONS=-debug-and-release
+    SET LCMS2_CONFIGURATION=Release
 win:
     """ + removeDir('"%LIBS_DIR%\\Qt' + qt + '"') + """
     SET MOZJPEG_DIR=%LIBS_DIR%\\mozjpeg
@@ -1669,7 +1679,7 @@ win:
         -D WebP_mux_LIBRARY="%WEBP_DIR%\\out\\release-static\\$X8664\\lib\\webpmux.lib" ^
         -D LCMS2_FOUND=1 ^
         -D LCMS2_INCLUDE_DIR="%LCMS2_DIR%\\include" ^
-        -D LCMS2_LIBRARIES="%LCMS2_DIR%\\out\\Release\\src\\liblcms2.a"
+        -D LCMS2_LIBRARIES="%LCMS2_DIR%\\out\\%LCMS2_CONFIGURATION%\\src\\liblcms2.a"
 
     cmake --build . --config Debug
     cmake --install . --config Debug

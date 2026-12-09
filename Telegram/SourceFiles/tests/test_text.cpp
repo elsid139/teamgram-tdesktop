@@ -16,6 +16,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/painter.h"
 
 #include <QApplication>
+#include <QTimer>
+#include <QtPlugin>
+
+Q_IMPORT_PLUGIN(QOffscreenIntegrationPlugin)
 #include <QAbstractNativeEventFilter>
 #include <QThread>
 #include <QDir>
@@ -102,6 +106,11 @@ Duisauteiruredolorinreprehenderitinvoluptate.");
 			.position = inner.topLeft(),
 			.availableWidth = inner.width(),
 		});
+
+		if (qEnvironmentVariableIsSet("TEAMGRAM_CI_TEXT_TEST")) {
+			const auto passed = !widths.empty() && top > 0 && text->countHeight(inner.width()) > 0;
+			QTimer::singleShot(0, qApp, [passed] { QCoreApplication::exit(passed ? 0 : 1); });
+		}
 
 		//const auto to = QRectF(
 		//	inner.marginsRemoved({ 0, inner.height() / 2, 0, 0 }));

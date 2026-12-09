@@ -1589,8 +1589,7 @@ else: # qt > '6'
     branch = 'v$QT' + ('-lts-lgpl' if qt.startswith('6.2.') else '-rc1')
     windows_qt_patch = ''
     if win and qt == '6.11.0':
-        # MSVC's C++20 library cannot constant-initialize the JIT stack owner.
-        patch_path = pathlib.Path(scriptPath) / 'patches/qt-6.11-msvc-jit.patch'
+        patch_path = pathlib.Path(scriptPath) / 'patches/qt-6.11-msvc-constinit.patch'
         windows_qt_patch = f'depends:{patch_path}\n    git apply -v "{patch_path}"\n'
     stage('qt_' + qt, """
     git clone -b """ + branch + """ https://github.com/qt/qt5.git qt_$QT

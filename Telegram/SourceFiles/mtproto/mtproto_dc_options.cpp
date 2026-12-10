@@ -15,6 +15,14 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include <QtCore/QFile>
 #include <QtCore/QRegularExpression>
 
+#if __has_include("teamgram_server_host.h")
+#include "teamgram_server_host.h"
+#endif
+
+#ifndef TEAMGRAM_SERVER_HOST
+#define TEAMGRAM_SERVER_HOST "43.155.11.190"
+#endif
+
 namespace MTP {
 namespace {
 
@@ -80,11 +88,11 @@ t6N/byY9Nw9p21Og3AoXSL2q/2IJ1WRUhebgAdGVMlV1fkuOQoEzR7EdpqtQD9Cs\n\
 -----END RSA PUBLIC KEY-----" };
 **/
 const BuiltInDc kBuiltInDcs[] = {
-    { 1, "43.155.11.190" , 10443 },
+    { 1, TEAMGRAM_SERVER_HOST, 10443 },
 };
 
 const BuiltInDc kBuiltInDcsTest[] = {
-    { 1, "43.155.11.190" , 10443 },
+    { 1, TEAMGRAM_SERVER_HOST, 10443 },
 };
 
 const char *kTestPublicRSAKeys[] = { "\

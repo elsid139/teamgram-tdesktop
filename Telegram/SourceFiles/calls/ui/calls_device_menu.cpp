@@ -13,6 +13,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/widgets/labels.h"
 #include "ui/widgets/popup_menu.h"
 #include "ui/widgets/scroll_area.h"
+#include "ui/widgets/tooltip.h"
 #include "ui/wrap/vertical_layout.h"
 #include "webrtc/webrtc_device_common.h"
 #include "webrtc/webrtc_environment.h"
@@ -21,6 +22,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 namespace Calls {
 namespace {
+
+constexpr auto kMaxVisibleAudioDevices = 5;
 
 class Subsection final : public Ui::Menu::ItemBase {
 public:
@@ -46,6 +49,7 @@ public:
 	Selector(
 		not_null<Ui::Menu::Menu*> parent,
 		const style::Menu &st,
+		Webrtc::DeviceType type,
 		rpl::producer<std::vector<Webrtc::DeviceInfo>> devices,
 		rpl::producer<Webrtc::DeviceResolvedId> chosen,
 		Fn<void(QString)> selected);
@@ -57,6 +61,7 @@ private:
 	int contentHeight() const override;
 	[[nodiscard]] int registerId(const QString &id);
 
+	const bool _audio;
 	const base::unique_qptr<Ui::ScrollArea> _scroll;
 	const not_null<Ui::VerticalLayout*> _list;
 	const not_null<QAction*> _dummyAction;
@@ -101,11 +106,15 @@ int Subsection::contentHeight() const {
 Selector::Selector(
 	not_null<Ui::Menu::Menu*> parent,
 	const style::Menu &st,
+	Webrtc::DeviceType type,
 	rpl::producer<std::vector<Webrtc::DeviceInfo>> devices,
 	rpl::producer<Webrtc::DeviceResolvedId> chosen,
 	Fn<void(QString)> selected)
 : Ui::Menu::ItemBase(parent, st)
-, _scroll(base::make_unique_q<Ui::ScrollArea>(this))
+, _audio(type != Webrtc::DeviceType::Camera)
+, _scroll(base::make_unique_q<Ui::ScrollArea>(
+	this,
+	_audio ? st::defaultSolidScroll : st::defaultScrollArea))
 , _list(_scroll->setOwnedWidget(object_ptr<Ui::VerticalLayout>(this)))
 , _dummyAction(Ui::CreateChild<QAction>(parent)) {
 	setPointerCursor(false);
@@ -155,7 +164,7 @@ Selector::Selector(
 			if (device.inactive) {
 				continue;
 			}
-			_list->add(
+			const auto row = _list->add(
 				object_ptr<Ui::Radiobutton>(
 					_list.get(),
 					group,
@@ -164,6 +173,11 @@ Selector::Selector(
 					st::groupCallCheckbox,
 					st::groupCallRadio),
 				padding);
+			Ui::InstallTooltip(row, [=, name = device.name] {
+				const auto textAndRadioWidth = row->naturalWidth()
+					+ st::groupCallCheckbox.width;
+				return (textAndRadioWidth > row->width()) ? name : QString();
+			});
 		}
 		resize(width(), contentHeight());
 	}, lifetime());
@@ -179,13 +193,13 @@ bool Selector::isEnabled() const {
 
 int Selector::contentHeight() const {
 	_list->resizeToWidth(width());
-	if (_list->count() <= 3) {
-		_scroll->resize(width(), _list->height());
-	} else {
-		_scroll->resize(
-			width(),
-			3.5 * st::defaultRadio.diameter);
+	auto height = _list->height();
+	if (_audio && _list->count() > kMaxVisibleAudioDevices) {
+		height = _list->widgetAt(kMaxVisibleAudioDevices)->y();
+	} else if (!_audio && _list->count() > 3) {
+		height = 3.5 * st::defaultRadio.diameter;
 	}
+	_scroll->resize(width(), height);
 	return _scroll->height();
 }
 
@@ -222,6 +236,7 @@ void AddDeviceSelection(
 		base::make_unique_q<Selector>(
 			menu->menu(),
 			menu->st().menu,
+			type.type,
 			environment->devicesValue(type.type),
 			std::move(type.chosen),
 			selected));

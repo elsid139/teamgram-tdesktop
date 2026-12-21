@@ -151,6 +151,9 @@ void UiIntegration::unregisterLeaveSubscription(not_null<QWidget*> widget) {
 }
 
 QString UiIntegration::emojiCacheFolder() {
+	if (qEnvironmentVariableIsSet("TEAMGRAM_CI_TEXT_TEST")) {
+		return {};
+	}
 	return QDir().currentPath() + "/tests/" + name() + "/emoji";
 }
 

@@ -31,8 +31,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/widgets/continuous_sliders.h"
 #include "ui/widgets/labels.h"
 #include "ui/widgets/level_meter.h"
+#include "ui/widgets/tooltip.h"
 #include "ui/wrap/slide_wrap.h"
 #include "ui/wrap/vertical_layout.h"
+#include "ui/wrap/wrap.h"
 #include "webrtc/webrtc_audio_input_tester.h"
 #include "webrtc/webrtc_create_adm.h"
 #include "webrtc/webrtc_environment.h"
@@ -442,7 +444,7 @@ void BuildCallsSectionContent(SectionBuilder &builder) {
 void ChooseMediaDeviceBox(
 		not_null<Ui::GenericBox*> box,
 		rpl::producer<QString> title,
-		rpl::producer<std::vector<DeviceInfo>> devicesValue,
+		DeviceType type,
 		rpl::producer<QString> currentId,
 		Fn<void(QString id)> chosen,
 		const style::Checkbox *st,
@@ -460,6 +462,19 @@ void ChooseMediaDeviceBox(
 	if (!radioSt) {
 		radioSt = &st::defaultRadio;
 	}
+
+	const auto installNameTooltip = [=](
+			not_null<Ui::RpWidget*> target,
+			not_null<Ui::Radiobutton*> button,
+			QString name) {
+		if (type == DeviceType::Camera) {
+			return;
+		}
+		Ui::InstallTooltip(target, [=, name = std::move(name)] {
+			const auto textAndRadioWidth = button->naturalWidth() + st->width;
+			return (textAndRadioWidth > button->width()) ? name : QString();
+		});
+	};
 
 	struct State {
 		std::vector<DeviceInfo> list;
@@ -507,14 +522,18 @@ void ChooseMediaDeviceBox(
 		AddSkip(other);
 		AddSubsectionTitle(other, tr::lng_settings_devices_inactive());
 		const auto &radio = *radioSt;
-		const auto button = other->add(
-			object_ptr<Ui::Radiobutton>(other, fake, 0, text, *st, radio),
+		const auto row = other->add(
+			object_ptr<Ui::Wrap<Ui::Radiobutton>>(
+				other,
+				object_ptr<Ui::Radiobutton>(other, fake, 0, text, *st, radio)),
 			margins);
-		button->show();
+		row->show();
 
+		const auto button = row->wrapped();
 		button->setDisabled(true);
 		button->finishAnimating();
 		button->setAttribute(Qt::WA_TransparentForMouseEvents);
+		installNameTooltip(row, button, std::move(text));
 		while (other->count() > 3) {
 			delete other->widgetAt(0);
 		}
@@ -562,8 +581,8 @@ void ChooseMediaDeviceBox(
 		}
 	};
 
-	std::move(
-		devicesValue
+	Core::App().mediaDevices().devicesValue(
+		type
 	) | rpl::on_next([=](std::vector<DeviceInfo> &&list) {
 		auto count = buttons->count();
 		auto index = 1;
@@ -595,6 +614,7 @@ void ChooseMediaDeviceBox(
 				margins);
 			button->show();
 			button->finishAnimating();
+			installNameTooltip(button, button, info.name);
 			button->clicks(
 			) | rpl::filter([=] {
 				return (group->current() == index);
@@ -872,7 +892,7 @@ object_ptr<Ui::GenericBox> ChoosePlaybackDeviceBox(
 	return Box(
 		ChooseMediaDeviceBox,
 		tr::lng_settings_call_output_device(),
-		Core::App().mediaDevices().devicesValue(DeviceType::Playback),
+		DeviceType::Playback,
 		std::move(currentId),
 		std::move(chosen),
 		st,
@@ -887,7 +907,7 @@ object_ptr<Ui::GenericBox> ChooseCaptureDeviceBox(
 	return Box(
 		ChooseMediaDeviceBox,
 		tr::lng_settings_call_input_device(),
-		Core::App().mediaDevices().devicesValue(DeviceType::Capture),
+		DeviceType::Capture,
 		std::move(currentId),
 		std::move(chosen),
 		st,
@@ -902,7 +922,7 @@ object_ptr<Ui::GenericBox> ChooseCameraDeviceBox(
 	return Box(
 		ChooseMediaDeviceBox,
 		tr::lng_settings_call_camera(),
-		Core::App().mediaDevices().devicesValue(DeviceType::Camera),
+		DeviceType::Camera,
 		std::move(currentId),
 		std::move(chosen),
 		st,
